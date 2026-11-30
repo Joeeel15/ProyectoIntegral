@@ -5,7 +5,9 @@
   "main": "index.js",
   "scripts": {
     "test": "echo \"Error: no test specified\" && exit 1",
-    "dev": "concurrently -k -n API,ANGULAR,REACT,VUE,NEXT -c green,blue,magenta,yellow,cyan \"npm --prefix api-mock run api\" \"npm --prefix angular-admin start\" \"npm --prefix react-estudiante run dev\" \"npm --prefix vue-kiosko run dev\" \"npm --prefix next-publico run dev\""
+    "dev": "concurrently -k -n API,ANGULAR,REACT,VUE,NEXT -c green,blue,magenta,yellow,cyan \"npm --prefix api-mock run api\" \"npm --prefix angular-admin start\" \"npm --prefix react-estudiante run dev\" \"npm --prefix vue-kiosko run dev\" \"npm --prefix next-publico run dev\"",
+    "dev:express": "concurrently -k -n API,ANGULAR,REACT,VUE,NEXT -c green,blue,magenta,yellow,cyan \"npm --prefix api-express run dev\" \"npm --prefix angular-admin start\" \"npm --prefix react-estudiante run dev\" \"npm --prefix vue-kiosko run dev\" \"npm --prefix next-publico run dev\"",
+    "dev:integracion": "concurrently -k -n API,REACT,VUE,NEXT -c green,magenta,yellow,cyan \"npm --prefix api-express run dev\" \"npm --prefix react-estudiante run dev\" \"npm --prefix vue-kiosko run dev\" \"npm --prefix next-publico run dev\""
   },
   "repository": {
     "type": "git",

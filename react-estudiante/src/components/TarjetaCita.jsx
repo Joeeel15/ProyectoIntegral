@@ -14,6 +14,9 @@ function TarjetaCita({ cita, medicos = [], onCancelarCita, onMarcarAtendida }) {
             </h5>
             <BadgeEstadoCita estado={cita.estado} />
           </div>
+          <p className="text-break">
+            <strong>Código:</strong> {cita.id}
+          </p>
           <p>
             <strong>Especialidad:</strong>{" "}
             {medico?.especialidad || "No disponible"}

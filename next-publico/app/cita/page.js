@@ -4,7 +4,7 @@ import { redirect } from 'next/navigation';
 export default async function BuscarCita({ searchParams }) {
   const { codigo } = await searchParams;
 
-  if (!codigo || !codigo.trim()) {
+  if (typeof codigo !== 'string' || !codigo.trim()) {
     redirect('/consultar-cita');
   }
 

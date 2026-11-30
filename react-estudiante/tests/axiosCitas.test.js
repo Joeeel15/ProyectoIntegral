@@ -10,21 +10,22 @@ const citaJSON = {
   estado: 'pendiente', creadoEn: '2026-11-17T15:00:00.000Z',
 };
 
-test('Axios: crear envía POST /citas en estado pendiente', async () => {
+test('Axios: crear envía POST y conserva el código y estado del servidor', async () => {
   const cliente = {
     async post(ruta, cuerpo) {
       assert.equal(ruta, '/citas');
-      assert.match(cuerpo.id, /^CIT-\d{4,}$/);
+      assert.equal(cuerpo.id, undefined);
       assert.equal(cuerpo.estudianteId, 'USR-002');
-      assert.equal(cuerpo.estado, 'pendiente');
+      assert.equal(cuerpo.estado, undefined);
       assert.equal(cuerpo.medicoId, 'MED-001');
       assert.equal(cuerpo.horaInicio, '09:00');
-      assert.ok(Number.isFinite(Date.parse(cuerpo.creadoEn)));
-      return { data: { ...cuerpo } };
+      assert.equal(cuerpo.creadoEn, undefined);
+      return { data: { ...cuerpo, id: citaJSON.id, creadoEn: citaJSON.creadoEn, estado: 'pendiente' } };
     },
   };
   const resultado = await crearServicioCitas(cliente).crear(citaJSON, 'USR-002');
   assert.ok(resultado instanceof Cita);
+  assert.equal(resultado.id, citaJSON.id);
   assert.equal(resultado.estudianteId, 'USR-002');
   assert.equal(resultado.estado, 'pendiente');
 });

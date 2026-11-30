@@ -351,6 +351,7 @@ body {
 }
 
 .codigo-cita {
+  overflow-wrap: anywhere;
   color: #64748b;
   margin: 15px 0 25px;
 }

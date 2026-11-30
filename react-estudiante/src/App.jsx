@@ -40,8 +40,8 @@ function Aplicacion() {
     document.title = `${tituloActual} | MediTurno`;
   }, [location.pathname]);
 
-  const manejarLogin = (usuarioIngresado) => {
-    iniciarSesion(usuarioIngresado);
+  const manejarLogin = (sesion) => {
+    iniciarSesion(sesion);
     navigate("/");
   };
 
@@ -53,14 +53,10 @@ function Aplicacion() {
   const manejarNuevaCita = async (datos) => {
     if (!usuario) return false;
 
-    try {
-      await crear(datos);
-      alert("Solicitud registrada: tu cita está pendiente de aprobación.");
-      navigate("/mis-reservas");
-      return true;
-    } catch {
-      return false;
-    }
+    const cita = await crear(datos);
+    alert(`Solicitud registrada. Código: ${cita.id}. Estado: pendiente de aprobación.`);
+    navigate("/mis-reservas");
+    return true;
   };
 
   const manejarCancelarCita = async (citaId) => {
@@ -115,12 +111,18 @@ function Aplicacion() {
   );
 }
 
+// Reinicia el estado y los hooks privados cuando cambia la sesión.
+function AplicacionPorSesion() {
+  const { token } = useAuth();
+  return <Aplicacion key={token || "publico"} />;
+}
+
 function App() {
   return (
     <ThemeProvider>
       <AuthProvider>
         <BrowserRouter>
-          <Aplicacion />
+          <AplicacionPorSesion />
         </BrowserRouter>
       </AuthProvider>
     </ThemeProvider>

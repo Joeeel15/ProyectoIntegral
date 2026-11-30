@@ -30,11 +30,25 @@ export function obtenerMedico(id, { signal } = {}) {
   return consultarAPI(`/medicos/${encodeURIComponent(id)}`, { signal });
 }
 
-// json-server filtra por el correo del registro. Normalizar el código U/A
-// permite que el estudiante lo escriba en minúsculas aunque esté en mayúsculas en db.json.
-export function buscarUsuariosPorCorreo(correo, { signal } = {}) {
-  const normalizado = correo.trim().toLowerCase()
-    .replace(/^[au]\d{8}/, (codigo) => codigo.toUpperCase());
-  const parametros = new URLSearchParams({ correo: normalizado });
-  return consultarAPI(`/usuarios?${parametros}`, { signal });
+// Login real: Express verifica bcrypt y devuelve token + usuario sin contraseña.
+export async function autenticarEstudiante(correo, password, { signal } = {}) {
+  let respuesta;
+  try {
+    respuesta = await fetch(`${API_URL}/auth/login`, {
+      method: 'POST', signal,
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ correo: correo.trim(), password }),
+    });
+  } catch (error) {
+    if (error.name === 'AbortError') throw error;
+    throw new Error('No se pudo conectar con la API de MediTurno (puerto 3000).');
+  }
+  if (!respuesta.ok) {
+    const datos = await respuesta.json().catch(() => ({}));
+    throw new Error(datos.error || `No se pudo iniciar sesión (HTTP ${respuesta.status}).`);
+  }
+  const datos = await respuesta.json();
+  if (datos.usuario?.rol !== 'estudiante') throw new Error('Este portal es exclusivo para estudiantes.');
+  if (!datos.token || !datos.usuario?.id) throw new Error('Respuesta de autenticación inválida.');
+  return datos;
 }

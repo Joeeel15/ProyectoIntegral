@@ -1,7 +1,7 @@
 import useCuentaRegresiva from '../hooks/useCuentaRegresiva';
 
 function ProximaCita({ cita, medicos = [] }) {
-  const fechaHora = `${cita.fecha}T${cita.horaInicio}:00`;
+  const fechaHora = `${cita.fecha}T${cita.horaInicio}:00-05:00`;
   const tiempo = useCuentaRegresiva(fechaHora);
   const medico = medicos.find((item) => item.id === cita.medicoId);
   if (!tiempo) return null;

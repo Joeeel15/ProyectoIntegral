@@ -1,7 +1,7 @@
 import { apiAxios } from './apiAxios.js';
 import { crearServicioCitas } from './servicioCitas.js';
 
-// API lista para consumir desde useReservas(usuarioId), pendiente de tu compañero.
+// API autenticada consumida por useReservas(usuarioId).
 const servicio = crearServicioCitas(apiAxios);
 
 export const listarCitas = (estudianteId) => servicio.listar(estudianteId);

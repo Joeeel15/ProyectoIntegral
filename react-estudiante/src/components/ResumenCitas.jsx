@@ -1,5 +1,6 @@
 import { useRequest } from "alova/client";
-import { apiAlova } from "../services/apiAlova";
+import { alovaDeSesion } from "../services/apiAlova";
+import { useAuth } from "../context/AuthContext";
 
 const ESTADOS = [
   { valor: "pendiente", etiqueta: "Pendientes" },
@@ -11,6 +12,8 @@ const ESTADOS = [
 ];
 
 function ResumenCitas({ usuarioId }) {
+  const { token } = useAuth();
+  const apiAlova = alovaDeSesion(token);
   const {
     data: citas,
     loading,
@@ -20,7 +23,7 @@ function ResumenCitas({ usuarioId }) {
     () =>
       apiAlova.Get("/citas", {
         params: { estudianteId: usuarioId },
-        cacheFor: 30 * 1000
+        cacheFor: { mode: "memory", expire: 30 * 1000 }
       }),
     {
       initialData: [],
@@ -41,7 +44,7 @@ function ResumenCitas({ usuarioId }) {
         <button
           type="button"
           className="btn btn-outline-primary btn-sm"
-          onClick={() => send(true)}
+          onClick={() => send(true).catch(() => {})}
           disabled={loading}
         >
           {loading ? "Actualizando..." : "Actualizar resumen"}
@@ -56,7 +59,7 @@ function ResumenCitas({ usuarioId }) {
 
       {error && (
         <div className="alert alert-danger mb-3" role="alert">
-          No se pudo cargar el resumen de citas.
+          {error.message || "No se pudo cargar el resumen de citas."}
         </div>
       )}
 

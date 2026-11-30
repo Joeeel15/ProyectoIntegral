@@ -2,8 +2,9 @@ import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import {
   obtenerMedicoPorId,
-  obtenerCitas
+  obtenerDisponibilidad
 } from '../../../lib/api';
+import { obtenerSemanaActual } from '../../../lib/fechas.mjs';
 
 export async function generateMetadata({ params }) {
   const { id } = await params;
@@ -19,24 +20,6 @@ export async function generateMetadata({ params }) {
   return {
     title: `${medico.nombre} | MediTurno`,
     description: `Consulta la información, especialidad y horarios de ${medico.nombre} en MediTurno.`
-  };
-}
-
-function obtenerSemanaActual() {
-  const hoy = new Date();
-  const dia = hoy.getUTCDay();
-
-  const diferenciaLunes = dia === 0 ? -6 : 1 - dia;
-
-  const lunes = new Date(hoy);
-  lunes.setUTCDate(hoy.getUTCDate() + diferenciaLunes);
-
-  const domingo = new Date(lunes);
-  domingo.setUTCDate(lunes.getUTCDate() + 6);
-
-  return {
-    inicio: lunes.toISOString().slice(0, 10),
-    fin: domingo.toISOString().slice(0, 10)
   };
 }
 
@@ -58,15 +41,16 @@ export default async function DetalleMedico({ params }) {
     notFound();
   }
 
+  const semana = obtenerSemanaActual();
   let citas = [];
+  let errorCitas = false;
 
   try {
-    citas = await obtenerCitas();
+    citas = await obtenerDisponibilidad({ medicoId: medico.id, estado: 'aprobada', desde: semana.inicio, hasta: semana.fin });
   } catch (error) {
+    errorCitas = true;
     console.error('No se pudieron cargar las citas:', error);
   }
-
-  const semana = obtenerSemanaActual();
 
   const citasAprobadas = citas
     .filter((cita) =>
@@ -151,18 +135,20 @@ export default async function DetalleMedico({ params }) {
             </div>
 
             <span className="contador">
-              {citasAprobadas.length} citas
+              {errorCitas ? "—" : `${citasAprobadas.length} citas`}
             </span>
           </div>
 
-          {citasAprobadas.length === 0 ? (
+          {errorCitas ? (
+            <div className="mensaje" role="alert">No se pudo consultar la disponibilidad. Inténtalo nuevamente.</div>
+          ) : citasAprobadas.length === 0 ? (
             <div className="mensaje">
               No hay citas aprobadas para este médico durante esta semana.
             </div>
           ) : (
             <div className="lista-citas">
               {citasAprobadas.map((cita) => (
-                <article className="tarjeta-cita" key={cita.id}>
+                <article className="tarjeta-cita" key={`${cita.medicoId}-${cita.fecha}-${cita.horaInicio}-${cita.horaFin}`}>
                   <div>
                     <span className="fecha-cita">
                       {formatearFecha(cita.fecha)}

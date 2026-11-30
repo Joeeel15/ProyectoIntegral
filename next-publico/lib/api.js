@@ -1,57 +1,25 @@
-const API_URL = process.env.API_URL || 'http://localhost:3000';
+const API_URL = (process.env.API_URL || 'http://localhost:3000').replace(/\/$/, '');
 
-export async function obtenerMedicos() {
-  try {
-    const respuesta = await fetch(`${API_URL}/medicos`, {
-      cache: 'no-store'
-    });
-
-    if (!respuesta.ok) {
-      throw new Error('No se pudieron obtener los médicos');
-    }
-
-    return await respuesta.json();
-  } catch (error) {
-    console.error('Error al obtener médicos:', error);
-    throw error;
-  }
+async function consultar(ruta, permite404 = false) {
+  const respuesta = await fetch(`${API_URL}${ruta}`, { cache: 'no-store' });
+  if (permite404 && respuesta.status === 404) return null;
+  if (!respuesta.ok) throw new Error(`Error HTTP ${respuesta.status} al consultar la API.`);
+  return respuesta.json();
 }
 
-export async function obtenerMedicoPorId(id) {
-  try {
-    const respuesta = await fetch(
-      `${API_URL}/medicos/${encodeURIComponent(id)}`,
-      { cache: 'no-store' }
-    );
-
-    if (respuesta.status === 404) {
-      return null;
-    }
-
-    if (!respuesta.ok) {
-      throw new Error('No se pudo obtener el médico');
-    }
-
-    return await respuesta.json();
-  } catch (error) {
-    console.error('Error al obtener médico:', error);
-    throw error;
-  }
+export function obtenerMedicos() {
+  return consultar('/medicos');
 }
 
-export async function obtenerCitas() {
-  try {
-    const respuesta = await fetch(`${API_URL}/citas`, {
-      cache: 'no-store'
-    });
+export function obtenerMedicoPorId(id) {
+  return consultar(`/medicos/${encodeURIComponent(id)}`, true);
+}
 
-    if (!respuesta.ok) {
-      throw new Error('No se pudieron obtener las citas');
-    }
+export function obtenerDisponibilidad(filtros = {}) {
+  const params = new URLSearchParams(filtros);
+  return consultar(`/disponibilidad${params.size ? `?${params}` : ''}`);
+}
 
-    return await respuesta.json();
-  } catch (error) {
-    console.error('Error al obtener citas:', error);
-    throw error;
-  }
+export function consultarCitaPublica(codigo) {
+  return consultar(`/consulta-publica/${encodeURIComponent(codigo.trim())}`, true);
 }

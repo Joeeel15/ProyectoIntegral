@@ -1,15 +1,12 @@
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
-import { obtenerCitas, obtenerMedicoPorId } from '../../../lib/api';
+import { consultarCitaPublica } from '../../../lib/api';
 
-export async function generateMetadata({ params }) {
-  const { codigo } = await params;
-
-  return {
-    title: `Consulta de cita ${codigo} | MediTurno`,
-    description: 'Consulta públicamente el estado de tu cita médica en MediTurno.'
-  };
-}
+export const metadata = {
+  title: 'Consulta de cita | MediTurno',
+  description: 'Consulta públicamente el estado de tu cita médica en MediTurno.',
+  robots: { index: false, follow: false },
+};
 
 function obtenerEstado(estado) {
   const estados = {
@@ -36,10 +33,10 @@ function formatearFecha(fecha) {
 export default async function ConsultarCita({ params }) {
   const { codigo } = await params;
 
-  let citas;
+  let cita;
 
   try {
-    citas = await obtenerCitas();
+    cita = await consultarCitaPublica(codigo);
   } catch (error) {
     console.error('Error al consultar las citas:', error);
 
@@ -56,21 +53,7 @@ export default async function ConsultarCita({ params }) {
     );
   }
 
-  const cita = citas.find(
-    (item) => String(item.id).toLowerCase() === String(codigo).toLowerCase()
-  );
-
-  if (!cita) {
-    notFound();
-  }
-
-  let medico = null;
-
-  try {
-    medico = await obtenerMedicoPorId(cita.medicoId);
-  } catch (error) {
-    console.error('No se pudo obtener el médico:', error);
-  }
+  if (!cita) notFound();
 
   return (
     <main className="consulta-pagina">
@@ -84,7 +67,7 @@ export default async function ConsultarCita({ params }) {
         <h1>Estado de tu cita</h1>
 
         <p className="codigo-cita">
-          Código: <strong>{cita.id}</strong>
+          Código: <strong>{cita.codigo}</strong>
         </p>
 
         <div className="estado-consulta">
@@ -97,12 +80,12 @@ export default async function ConsultarCita({ params }) {
         <div className="datos-consulta">
           <div>
             <span>Médico</span>
-            <strong>{medico?.nombre || 'No disponible'}</strong>
+            <strong>{cita.medico}</strong>
           </div>
 
           <div>
             <span>Especialidad</span>
-            <strong>{medico?.especialidad || 'No disponible'}</strong>
+            <strong>{cita.especialidad}</strong>
           </div>
 
           <div>
@@ -115,15 +98,6 @@ export default async function ConsultarCita({ params }) {
             <strong>{cita.horaInicio} - {cita.horaFin}</strong>
           </div>
 
-          <div>
-            <span>Sede</span>
-            <strong>{medico?.sede || 'No disponible'}</strong>
-          </div>
-
-          <div>
-            <span>Consultorio</span>
-            <strong>{medico?.consultorio || 'No disponible'}</strong>
-          </div>
         </div>
 
         <p className="aviso-privacidad">

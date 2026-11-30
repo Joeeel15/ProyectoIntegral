@@ -1,4 +1,4 @@
-const API_URL = (import.meta.env.VITE_API_URL || 'http://localhost:3000').replace(/\/$/, '');
+const API_URL = (import.meta.env?.VITE_API_URL || 'http://localhost:3000').replace(/\/$/, '');
 
 async function leerLista(ruta, signal) {
   let respuesta;
@@ -17,7 +17,7 @@ async function leerLista(ruta, signal) {
 export async function consultarDisponibilidad(signal) {
   const [medicos, citas] = await Promise.all([
     leerLista('/medicos', signal),
-    leerLista('/citas', signal),
+    leerLista('/disponibilidad', signal),
   ]);
   return { medicos, citas };
 }

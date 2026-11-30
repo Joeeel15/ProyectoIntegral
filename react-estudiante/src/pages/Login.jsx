@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { buscarUsuariosPorCorreo } from '../services/apiFetch';
+import { autenticarEstudiante } from '../services/apiFetch';
 
 function Login({ onLogin }) {
   const [correo, setCorreo] = useState('');
@@ -12,19 +12,8 @@ function Login({ onLogin }) {
     setError('');
     setCargando(true);
     try {
-      const encontrados = await buscarUsuariosPorCorreo(correo);
-      const usuario = encontrados.find(
-        (item) => item.correo.toLowerCase() === correo.trim().toLowerCase()
-      );
-      if (!usuario || usuario.password !== password) {
-        setError('El correo o la contraseña son incorrectos.');
-        return;
-      }
-      if (usuario.rol !== 'estudiante') {
-        setError('Este portal es exclusivo para estudiantes.');
-        return;
-      }
-      onLogin(usuario);
+      const sesion = await autenticarEstudiante(correo, password);
+      onLogin(sesion);
     } catch (fallo) {
       setError(fallo.message);
     } finally {
@@ -61,7 +50,7 @@ function Login({ onLogin }) {
                 </button>
               </form>
               <p className="text-muted small mt-3 mb-0">
-                Acceso simulado mediante GET /usuarios?correo= (sin JWT).
+                Acceso mediante la API Express. La sesión dura dos horas.
               </p>
             </div>
           </div>

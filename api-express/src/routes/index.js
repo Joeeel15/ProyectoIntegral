@@ -1,0 +1,36 @@
+import { Router } from 'express';
+import { controladorAuth } from '../controllers/auth.js';
+import { controladorUsuarios } from '../controllers/usuarios.js';
+import { controladorMedicos } from '../controllers/medicos.js';
+import { controladorCitas } from '../controllers/citas.js';
+import { controladorPublico } from '../controllers/publico.js';
+import { controladorEstadisticas } from '../controllers/estadisticas.js';
+import { soloAdmin } from '../middlewares/auth.js';
+import { asyncHandler as a } from '../middlewares/http.js';
+export function crearRutas(almacen, auth, reloj) {
+  const r = Router();
+  const v = auth.verificarToken;
+  const m = controladorMedicos(almacen);
+  const c = controladorCitas(almacen, reloj);
+  const u = controladorUsuarios(almacen);
+  const p = controladorPublico(almacen, reloj);
+  r.get('/', (req, res) => res.json({ servicio: 'MediTurno API Express', estado: 'activo' }));
+  r.post('/auth/login', a(controladorAuth(almacen, auth)));
+  r.get('/medicos', a(m.listar));
+  r.get('/medicos/:id', a(m.detalle));
+  r.post('/medicos', v, soloAdmin, a(m.crear));
+  r.put('/medicos/:id', v, soloAdmin, a(m.editar));
+  r.patch('/medicos/:id', v, soloAdmin, a(m.editar));
+  r.delete('/medicos/:id', v, soloAdmin, a(m.eliminar));
+  r.get('/usuarios', v, soloAdmin, a(u.listar));
+  r.get('/usuarios/:id', v, a(u.detalle));
+  r.get('/citas', v, a(c.listar));
+  r.get('/citas/:id', v, a(c.detalle));
+  r.post('/citas', v, a(c.crear));
+  r.patch('/citas/:id', v, a(c.cambiar));
+  r.delete('/citas/:id', v, a(c.cancelar));
+  r.get('/disponibilidad', a(p.disponibilidad));
+  r.get('/consulta-publica/:codigo', a(p.cita));
+  r.get('/estadisticas', v, soloAdmin, a(controladorEstadisticas(almacen, reloj)));
+  return r;
+}

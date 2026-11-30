@@ -25,12 +25,12 @@ function MisReservas({
     .filter(
       (cita) =>
         ESTADOS_CONFIRMADOS.has(cita.estado) &&
-        new Date(`${cita.fecha}T${cita.horaInicio}:00`) > ahora
+        new Date(`${cita.fecha}T${cita.horaInicio}:00-05:00`) > ahora
     )
     .sort(
       (a, b) =>
-        new Date(`${a.fecha}T${a.horaInicio}:00`) -
-        new Date(`${b.fecha}T${b.horaInicio}:00`)
+        new Date(`${a.fecha}T${a.horaInicio}:00-05:00`) -
+        new Date(`${b.fecha}T${b.horaInicio}:00-05:00`)
     );
 
   const proximaCita = citasFuturas[0];

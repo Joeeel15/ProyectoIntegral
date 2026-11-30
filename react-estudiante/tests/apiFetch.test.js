@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { obtenerMedicos, obtenerMedico, buscarUsuariosPorCorreo } from '../src/services/apiFetch.js';
+import { obtenerMedicos, obtenerMedico, autenticarEstudiante } from '../src/services/apiFetch.js';
 
 test('Fetch consulta la lista de médicos por GET', async (t) => {
   t.mock.method(globalThis, 'fetch', async (url, opciones) => {
@@ -29,11 +29,23 @@ test('Fetch traduce la caída de la API a un mensaje comprensible', async (t) =>
   await assert.rejects(() => obtenerMedicos(), /No se pudo conectar/);
 });
 
-test('Login simulado consulta usuarios por correo y normaliza U mayúscula', async (t) => {
-  t.mock.method(globalThis, 'fetch', async (url) => {
-    assert.match(url, /\/usuarios\?correo=U20230002%40utp.edu.pe$/);
-    return { ok: true, json: async () => [{ id: 'USR-002' }] };
+test('Login Express envía POST y utiliza token y usuario devueltos', async (t) => {
+  t.mock.method(globalThis, 'fetch', async (url, opciones) => {
+    assert.match(url, /\/auth\/login$/);
+    assert.equal(opciones.method, 'POST');
+    assert.equal(opciones.headers['Content-Type'], 'application/json');
+    assert.deepEqual(JSON.parse(opciones.body), { correo: 'u20230002@utp.edu.pe', password: 'prueba' });
+    return { ok: true, json: async () => ({ token: 'jwt', usuario: { id: 'USR-002', rol: 'estudiante' } }) };
   });
-  const usuarios = await buscarUsuariosPorCorreo('u20230002@utp.edu.pe');
-  assert.equal(usuarios[0].id, 'USR-002');
+  assert.equal((await autenticarEstudiante(' u20230002@utp.edu.pe ', 'prueba')).token, 'jwt');
+});
+
+test('Login Express rechaza credenciales incorrectas', async t => {
+  t.mock.method(globalThis, 'fetch', async () => ({ ok: false, status: 401, json: async () => ({ error: 'Correo o contraseña incorrectos.' }) }));
+  await assert.rejects(() => autenticarEstudiante('x', 'y'), /contraseña incorrectos/);
+});
+
+test('Login Express rechaza rol admin en el portal de estudiantes', async t => {
+  t.mock.method(globalThis, 'fetch', async () => ({ ok: true, json: async () => ({ token: 'jwt', usuario: { id: 'USR-001', rol: 'admin' } }) }));
+  await assert.rejects(() => autenticarEstudiante('x', 'y'), /exclusivo para estudiantes/);
 });

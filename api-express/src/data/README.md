@@ -1,0 +1,1 @@
+`db.json` se genera localmente con `npm run init` desde `api-express`. No se versiona: contiene datos de estudiantes y hashes de contraseña. `almacen.js` persiste con fs/promises mediante escritura temporal, renombrado y cola de operaciones (un único proceso Express).

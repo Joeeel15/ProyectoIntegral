@@ -1,40 +1,24 @@
-import { createContext, useContext, useState } from 'react';
+import { createContext, useContext, useEffect, useSyncExternalStore } from 'react';
+import { expiracionToken, sesionEstudiante } from '../services/sesion.js';
 
 const AuthContext = createContext(null);
-const CLAVE_SESION = 'mediturno.estudiante';
-
-// La sesión simulada guarda datos públicos del estudiante, nunca su contraseña.
-function datosDeSesion(usuario) {
-  const { id, nombre, correo, codigo, rol, sede } = usuario;
-  return { id, nombre, correo, codigo, rol, sede };
-}
-
-function restaurarSesion() {
-  try {
-    const datos = JSON.parse(localStorage.getItem(CLAVE_SESION));
-    return datos?.id && datos?.rol === 'estudiante' ? datosDeSesion(datos) : null;
-  } catch {
-    return null;
-  }
-}
 
 export function AuthProvider({ children }) {
-  const [usuario, setUsuario] = useState(restaurarSesion);
-
-  const iniciarSesion = (usuarioIngresado) => {
-    const datos = datosDeSesion(usuarioIngresado);
-    setUsuario(datos);
-    try { localStorage.setItem(CLAVE_SESION, JSON.stringify(datos)); } catch { /* Sin almacenamiento */ }
-  };
-
-  const cerrarSesion = () => {
-    setUsuario(null);
-    try { localStorage.removeItem(CLAVE_SESION); } catch { /* Sin almacenamiento */ }
-  };
+  const sesion = useSyncExternalStore(sesionEstudiante.suscribir, sesionEstudiante.obtener);
+  const token = sesion?.token ?? null;
+  useEffect(() => {
+    if (!token) return;
+    const id = setTimeout(() => sesionEstudiante.cerrar(token), Math.max(0, expiracionToken(token) - Date.now()));
+    return () => clearTimeout(id);
+  }, [token]);
 
   return (
     <AuthContext.Provider value={{
-      usuario, iniciarSesion, cerrarSesion, autenticado: usuario !== null,
+      usuario: sesion?.usuario ?? null,
+      token,
+      iniciarSesion: sesionEstudiante.iniciar,
+      cerrarSesion: () => sesionEstudiante.cerrar(),
+      autenticado: Boolean(sesion),
     }}>
       {children}
     </AuthContext.Provider>

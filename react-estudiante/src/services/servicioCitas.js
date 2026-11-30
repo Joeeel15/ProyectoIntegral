@@ -15,12 +15,6 @@ export function convertirCitaAPI(registro) {
   );
 }
 
-function nuevoCodigoCita() {
-  // El middleware de api-mock exige CIT- seguido de al menos 4 dígitos.
-  // Fecha actual + sufijo aleatorio evita colisiones habituales entre clientes.
-  return `CIT-${Date.now()}${String(Math.floor(Math.random() * 10000)).padStart(4, "0")}`;
-}
-
 // Recibe un cliente compatible con Axios, para facilitar pruebas sin red.
 export function crearServicioCitas(cliente) {
   return {
@@ -37,14 +31,11 @@ export function crearServicioCitas(cliente) {
         throw new Error("Debes iniciar sesión para solicitar una cita.");
 
       const datos = {
-        id: nuevoCodigoCita(),
         medicoId: formulario.medicoId,
         estudianteId,
         fecha: formulario.fecha,
         horaInicio: formulario.horaInicio,
         horaFin: formulario.horaFin,
-        estado: "pendiente",
-        creadoEn: new Date().toISOString(),
       };
       const respuesta = await cliente.post("/citas", datos);
       return convertirCitaAPI(respuesta.data);
