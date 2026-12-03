@@ -1,6 +1,6 @@
 # MediTurno — API Express (Avance 5)
 
-Servidor académico para Node 22 (recomendado: Node 22 LTS actualizado o superior), Express 4, bcryptjs, jsonwebtoken, CORS y persistencia JSON. Desarrollado con asistencia de IA (ChatGPT); el equipo debe revisar y poder explicar el código, según la rúbrica. No modifica api-mock ni los cuatro frontends. La integración de estos corresponde a la siguiente parte del equipo.
+Servidor académico para Node 22 (recomendado: Node 22 LTS actualizado o superior), Express 4, bcryptjs, jsonwebtoken, CORS y persistencia JSON. Desarrollado con asistencia de IA (ChatGPT); el equipo debe revisar y poder explicar el código, según la rúbrica. Conserva api-mock como origen histórico de datos. La integración final usa Express con Angular, React, Vue y Next.js.
 
 ## Ejecutar desde PowerShell
 
@@ -9,15 +9,15 @@ Servidor académico para Node 22 (recomendado: Node 22 LTS actualizado o superio
 
 ```powershell
 cd api-express
-npm install
+npm ci
 npm run init
 npm test
 npm run dev
 ```
 
-`npm install` genera `package-lock.json`: incluirlo en el commit para usar `npm ci` en futuras instalaciones. `npm run init` copia los datos de `../api-mock/db.json` a `src/data/db.json` y transforma las contraseñas a hashes bcrypt con 10 rondas; las credenciales de prueba siguen siendo las mismas. Los ID existentes y todos los historiales se conservan. Genera un `.env` con un secreto aleatorio para JWT, sin sobrescribir archivos existentes. No agregar `.env` ni el `db.json` privado al repositorio. Si cambias datos en api-mock después de migrar, no se sincronizan automáticamente. Para reiniciar la demo, respaldar la base Express y eliminarla manualmente con servidor apagado, luego ejecutar `npm run init` (se perderían cambios que no estén respaldados).
+El `package-lock.json` está versionado; utilizar `npm ci` en las clonaciones. `npm run init` copia los datos de `../api-mock/db.json` a `src/data/db.json` y transforma las contraseñas a hashes bcrypt con 10 rondas; las credenciales de prueba siguen siendo las mismas. Los ID existentes y todos los historiales se conservan. Genera un `.env` con un secreto aleatorio para JWT, sin sobrescribir archivos existentes. No agregar `.env` ni el `db.json` privado al repositorio. Si cambias datos en api-mock después de migrar, no se sincronizan automáticamente. Para reiniciar la demo, respaldar la base Express y eliminarla manualmente con servidor apagado, luego ejecutar `npm run init` (se perderían cambios que no estén respaldados).
 
-No usar todavía `npm run dev` desde la raíz: el script antiguo inicia JSON Server. Tras integrar los frontends, cambiar `npm --prefix api-mock run api` por `npm --prefix api-express run dev` en el script raíz. No iniciar ambos backends en el puerto 3000.
+Desde la raíz, después de instalar e inicializar Express, `npm run dev` inicia Express y los cuatro frontends. `npm run dev:mock` inicia solo el backend histórico. No iniciar ambos backends en el puerto 3000.
 
 `npm run test:reglas` ejecuta 25 pruebas de lógica sin dependencias npm. `npm test` añade pruebas HTTP con servidor y archivo JSON temporales (no modifica la base real). Para producción se necesitarían, entre otras cosas, TLS, controles de intentos de login y consultas públicas, manejo de secretos, auditoría y almacenamiento transaccional; este servidor es local y educativo.
 
@@ -60,7 +60,7 @@ Las rutas privadas reciben `Authorization: Bearer <token>`. No enviar contraseñ
 
 ### Citas
 
-El servidor toma estudianteId del token. Por compatibilidad admite que React envíe el estudianteId propio, id, creadoEn y estado pendiente como antes, pero ignora id y creadoEn enviados; si intenta suplantar a otro estudiante devuelve 403. El nuevo ID se genera en Express como CIT- y 39 dígitos de 128 bits aleatorios, con comprobación de unicidad en la base. Se mantienen los códigos existentes sin cambios (por ejemplo CIT-0001). No se expone ningún código en la lista pública de disponibilidad. Los códigos cortos históricos son adivinables: con la opción A el detalle es público por diseño; no publicar datos reales. En producción migrar a identificadores públicos no adivinables y aplicar límites de consultas. No utilizar códigos como prueba de identidad.
+El servidor toma estudianteId del token. Por compatibilidad admite que React envíe el estudianteId propio, id, creadoEn y estado pendiente como antes, pero ignora id y creadoEn enviados; si intenta suplantar a otro estudiante devuelve 403. El nuevo ID se genera en Express como CIT- y 10 caracteres aleatorios de un alfabeto de 32 símbolos (50 bits), sin 0, 1, I ni O, con comprobación de unicidad en la base. Se mantienen los códigos existentes sin cambios (por ejemplo CIT-0001). No se expone ningún código en la lista pública de disponibilidad. Los códigos cortos históricos son adivinables y el nuevo formato tiene menos entropía que el anterior de 128 bits: con la opción A el detalle es público por diseño; usar únicamente datos ficticios. En producción exigir controles adicionales de acceso, identificadores de alta entropía y límites de consultas. No utilizar códigos como prueba de identidad.
 
 | Estado inicial | Estado final | Quién |
 |---|---|---|
@@ -104,10 +104,10 @@ No contiene estudianteId, nombre, correo, sede del estudiante ni contraseña. Ta
 - GET /consulta-publica/{id} sin token → 200 con los siete campos acordados.
 - DELETE /citas/{id} con propietario o admin → 200, estado cancelada, permanece en historial y desaparece de disponibilidad.
 
-## Integración que falta (parte del compañero)
+## Integración final de frontends
 
-- Angular: login con POST /auth/login, AuthService, guard, HttpInterceptor con Bearer para API, 401/403, cerrar sesión; modificar interfaz Usuario (password ya no se devuelve). GET /usuarios solo admin y sin password.
-- React: adaptar login y AuthContext al JWT, interceptor de petición Axios, mantener interceptor de respuesta, token en peticiones privadas de Alova (ResumenCitas) también. Conservar Fetch para catálogo, Axios para citas, Alova para resumen. Limpiar token al cerrar sesión y caché privada. Mostrar el código devuelto por POST, no el provisional del cliente. Mantener manejo de error 409, pues el alumno solo ve sus propias citas, no las de terceros. Puede consultar disponibilidad pública para validar el formulario si desea conservar validación visual de todos los cruces.
-- Vue: cambiar llamada a GET /citas por GET /disponibilidad (opcional filtrar fecha); grilla usa intervalos, no IDs del estudiante ni de la cita. Mantener 30 s y props/emit.
-- Next.js: detalle usa GET /disponibilidad con médico/estado/rango semanal y cache: 'no-store'; corregir semana a America/Lima. En /cita/[codigo] llamar solo GET /consulta-publica/:codigo y usar codigo, medico y especialidad devueltos; si 404, notFound(); retirar campos no autorizados y no usar lista privada de citas. Conservar SSR y metadatos.
-- Raíz: actualizar script de concurrently a Express (mantener api-mock para historial), README con integración, comandos y uso de IA. Confirmar `npm run build` de frontends y prueba final con los cinco servicios. No etiquetar avance-5 hasta entonces.
+- Angular: login con `POST /auth/login`, AuthService, guard, interceptor Bearer, expiración y 401, cierre de sesión. El dashboard consume `GET /estadisticas`; el perfil no incluye password.
+- React: AuthContext con JWT, interceptor de Axios y autenticación de Alova, mantiene Fetch para catálogo y login, Axios para citas y Alova para el resumen. El código de la cita lo genera Express.
+- Vue: usa `GET /disponibilidad` y conserva los filtros, grilla y actualización cada 30 segundos.
+- Next.js: usa disponibilidad pública y consulta por código, SSR sin caché, semana en America/Lima y metadatos de consulta noindex.
+- Raíz: `npm run dev` inicia Express y los cuatro frontends; `npm test` ejecuta las suites de todos los módulos. Ver README principal para instalación y demo. Confirmar las compilaciones y el flujo integral antes de crear el tag `avance-5`.

@@ -4,12 +4,14 @@ import { forkJoin } from 'rxjs';
 
 import { MediTurnoService } from '../../services/mediturno.service';
 import { Medico } from '../../models/medico.interface';
-import { Cita } from '../../models/cita.interface';
+import { EstadoCitaPipe } from '../../pipes/estado-cita-pipe';
+import { EstadoCita } from '../../models/cita.interface';
+import { Estadisticas } from '../../models/estadisticas.interface';
 
 @Component({
   selector: 'app-dashboard',
   standalone: true,
-  imports: [RouterLink],
+  imports: [RouterLink, EstadoCitaPipe],
   templateUrl: './dashboard.html',
   styleUrl: './dashboard.css'
 })
@@ -18,7 +20,8 @@ export class Dashboard implements OnInit {
   private readonly cdr = inject(ChangeDetectorRef);
 
   medicos: Medico[] = [];
-  citas: Cita[] = [];
+  estadisticas: Estadisticas = { totalCitas: 0, porEstado: {}, porMedico: {}, rankingMedicos: [] };
+  readonly estados: EstadoCita[] = ['pendiente', 'aprobada', 'rechazada', 'atendida', 'cancelada', 'no_asistio'];
   cargando = false;
   mensajeError = '';
 
@@ -26,16 +29,16 @@ export class Dashboard implements OnInit {
     return this.medicos.filter(m => m.estado === 'activo').length;
   }
 
-  get pendientes(): number {
-    return this.citas.filter(c => c.estado === 'pendiente').length;
+  cantidadPorEstado(estado: EstadoCita): number {
+    return this.estadisticas.porEstado[estado] ?? 0;
   }
 
-  get aprobadas(): number {
-    return this.citas.filter(c => c.estado === 'aprobada').length;
-  }
+  get pendientes(): number { return this.cantidadPorEstado('pendiente'); }
+  get aprobadas(): number { return this.cantidadPorEstado('aprobada'); }
+  get atendidas(): number { return this.cantidadPorEstado('atendida'); }
 
-  get atendidas(): number {
-    return this.citas.filter(c => c.estado === 'atendida').length;
+  nombreMedico(id: string): string {
+    return this.medicos.find(m => m.id === id)?.nombre ?? id;
   }
 
   ngOnInit(): void {
@@ -48,16 +51,16 @@ export class Dashboard implements OnInit {
 
     forkJoin({
       medicos: this.servicio.obtenerMedicos(),
-      citas: this.servicio.obtenerCitas()
+      estadisticas: this.servicio.obtenerEstadisticas()
     }).subscribe({
-      next: ({ medicos, citas }) => {
+      next: ({ medicos, estadisticas }) => {
         this.medicos = medicos;
-        this.citas = citas;
+        this.estadisticas = estadisticas;
         this.cargando = false;
         this.cdr.markForCheck();
       },
-      error: () => {
-        this.mensajeError = 'No se pudo conectar con MediTurno. Verifica que el API esté activo en el puerto 3000.';
+      error: (error) => {
+        this.mensajeError = error.error?.error ?? 'No se pudo cargar el resumen de MediTurno.';
         this.cargando = false;
         this.cdr.markForCheck();
       }

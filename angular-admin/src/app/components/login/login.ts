@@ -21,6 +21,7 @@ export class Login {
   cargando = false;
 
   iniciarSesion(): void {
+    if (this.cargando) return;
     this.error = '';
 
     if (!this.correo.trim() || !this.password) {
@@ -39,11 +40,13 @@ export class Login {
           return;
         }
 
-        this.router.navigate(['/']);
+        this.cargando = false;
+        this.password = '';
+        void this.router.navigate(['/']);
       },
       error: (err) => {
-        this.error = err.error?.mensaje || err.error?.error ||
-          'Correo o contraseña incorrectos.';
+        this.error = err.status === 0 ? 'No se pudo conectar con la API.' :
+          err.error?.mensaje || err.error?.error || err.message || 'No se pudo iniciar sesión.';
         this.cargando = false;
       }
     });

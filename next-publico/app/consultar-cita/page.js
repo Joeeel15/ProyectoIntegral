@@ -28,7 +28,7 @@ export default function ConsultarCitaInicio() {
             id="codigo"
             name="codigo"
             type="text"
-            placeholder="Ejemplo: CIT-0001"
+            placeholder="Ejemplo: CIT-K7M4X9P2QA"
             required
           />
 

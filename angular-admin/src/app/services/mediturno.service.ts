@@ -4,7 +4,8 @@ import { Observable } from 'rxjs';
 
 import { Usuario } from '../models/usuario.interface';
 import { Medico } from '../models/medico.interface';
-import { Cita, EstadoCita, NuevaCita } from '../models/cita.interface';
+import { Cita, EstadoCita } from '../models/cita.interface';
+import { Estadisticas } from '../models/estadisticas.interface';
 
 @Injectable({ providedIn: 'root' })
 export class MediTurnoService {
@@ -48,7 +49,7 @@ export class MediTurnoService {
     return this.http.delete<void>(`${this.apiUrl}/medicos/${id}`);
   }
 
-  // CITAS: listarlas en Angular y preparar la aprobación (Avance 3)
+  // CITAS: gestión administrativa autenticada
   obtenerCitas(estudianteId?: string): Observable<Cita[]> {
     let params = new HttpParams();
     if (estudianteId) params = params.set('estudianteId', estudianteId);
@@ -58,14 +59,6 @@ export class MediTurnoService {
 
   obtenerCita(id: string): Observable<Cita> {
     return this.http.get<Cita>(`${this.apiUrl}/citas/${id}`);
-  }
-
-  crearCita(datos: NuevaCita): Observable<Cita> {
-    // Requiere que api-mock admita el nuevo estado "pendiente".
-    return this.http.post<Cita>(`${this.apiUrl}/citas`, {
-      ...datos,
-      estado: 'pendiente'
-    });
   }
 
   cambiarEstadoCita(id: string, estado: EstadoCita): Observable<Cita> {
@@ -85,10 +78,11 @@ export class MediTurnoService {
   }
 
   cancelarCita(id: string): Observable<Cita> {
-    return this.cambiarEstadoCita(id, 'cancelada');
+    // DELETE solicita cancelación lógica; Express devuelve la cita cancelada.
+    return this.http.delete<Cita>(`${this.apiUrl}/citas/${id}`);
   }
 
-  eliminarCita(id: string): Observable<void> {
-    return this.http.delete<void>(`${this.apiUrl}/citas/${id}`);
+  obtenerEstadisticas(): Observable<Estadisticas> {
+    return this.http.get<Estadisticas>(`${this.apiUrl}/estadisticas`);
   }
 }

@@ -36,11 +36,13 @@ function validarDisponibilidad(db, datos, medico, ignorarId) {
 }
 
 export function generarCodigo(citas) {
-  // 128 bits aleatorios; conserva el formato CIT- seguido de dígitos.
-  // Los identificadores existentes se mantienen, incluso los antiguos cortos.
+  // 32 caracteres sin 0, 1, I ni O: 10 símbolos equivalen a 50 bits.
+  const alfabeto = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
   let id;
-  do { id = `CIT-${BigInt('0x' + randomBytes(16).toString('hex')).toString().padStart(39, '0')}`; }
-  while (citas.some(c => c.id === id));
+  do {
+    const codigo = Array.from(randomBytes(10), byte => alfabeto[byte % alfabeto.length]).join('');
+    id = `CIT-${codigo}`;
+  } while (citas.some(c => c.id === id));
   return id;
 }
 export function crearCita(db, datos, usuario, ahora = Date.now()) {

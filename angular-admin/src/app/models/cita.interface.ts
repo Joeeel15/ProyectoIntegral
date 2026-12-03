@@ -18,4 +18,3 @@ export interface Cita {
   creadoEn: string; // Fecha y hora ISO
 }
 
-export type NuevaCita = Omit<Cita, 'estado'>;

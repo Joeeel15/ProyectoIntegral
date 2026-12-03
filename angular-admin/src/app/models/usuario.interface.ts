@@ -6,6 +6,5 @@ export interface Usuario {
   correo: string;
   codigo: string;
   rol: RolUsuario;
-  password: string; // Solo para el login simulado de los primeros avances
   sede: string | null; // Los administradores globales tienen sede: null
 }
